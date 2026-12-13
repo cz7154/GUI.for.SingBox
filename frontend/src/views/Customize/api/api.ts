@@ -2,7 +2,7 @@ import { Requests } from '@/bridge'
 import { RequestMethod } from '@/enums/app'
 import { useAppSettingsStore } from '@/stores'
 const bastUrl = 'https://admin.czvps.top/api'
-const appSettingsStore = useAppSettingsStore()
+
 export const captcha = async () => {
   const { headers: h, body: b } = await Requests({
     method: RequestMethod.Post,
@@ -42,6 +42,7 @@ export const login = async (data: any) => {
 }
 // https://admin.czvps.top/api/user/changePassword
 export const changePassword = async (data: any) => {
+  const appSettingsStore = useAppSettingsStore()
   const { headers: h, body: b } = await Requests({
     method: RequestMethod.Post,
     url: bastUrl + '/user/changePassword',
