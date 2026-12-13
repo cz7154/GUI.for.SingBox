@@ -2,13 +2,15 @@
 import { computed, h, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { NButton, NCard, NList, NListItem, NThing, NModal, NTag, NSpace, NScrollbar, NPopover, NQrCode, NDropdown, NIcon, NImage, NCollapse, NTooltip } from 'naive-ui'
+import { NButton, NCard, NList, NListItem, NThing, NModal, NTag, NSpace, NScrollbar, NPopover, NQrCode, NDropdown, NIcon, NImage, NForm, NFormItem, NTooltip, NInput } from 'naive-ui'
 import type { Component } from 'vue'
 import {
   Pencil as EditIcon,
   LogOutOutline as LogoutIcon,
   PersonCircleOutline as UserIcon,
   Settings as SettingsIcon,
+  AlertCircleSharp as AlertCircleSharpIcon,
+  Home as HomeIcon,
 } from '@vicons/ionicons5'
 import vipYear from '@/assets/img/vip-year.svg'
 import vip1 from '@/assets/img/vip1.svg'
@@ -26,17 +28,70 @@ const router = useRouter()
 
 const showLogoutConfirm = ref(false)
 const showTechnicalSupportConfirm = ref(false)
+const showUpdatePasswordConfirm = ref(false)
+
 const updateLoading = ref(false)
 const selectedProxyIds = ref<Record<string, string>>({})
 const selectedProxyTag = ref('')
 const proxyDelayMap = ref<Record<string, number>>({})
 const proxyDelayLoadingMap = ref<Record<string, boolean>>({})
 const proxyDelayAllLoading = ref(false)
-
+import type { FormInst, FormRules } from 'naive-ui'
+import { changePassword } from '../api/api'
+const updatePasswordFormRef = ref<FormInst | null>(null)
 const statistics = ref({
   upload: 0,
   download: 0,
 })
+
+const updatePasswordForm = ref({
+  newPassword: '',
+  password: '',
+  confirmPassword: ''
+})
+const validateConfirmPassword = (_rule: any, value: string) => {
+  return value === updatePasswordForm.value.newPassword
+}
+const resetUpdatePasswordForm = () => {
+  updatePasswordForm.value = {
+    password: '',
+    newPassword: '',
+    confirmPassword: ''
+  }
+}
+
+const updatePasswordRules: FormRules = {
+  password: [
+    { required: true, message: '请输入原密码', trigger: 'blur' }
+  ],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 8, message: '新密码至少需要8位', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, message: '两次输入的密码不一致', trigger: ['blur', 'input'] }
+  ]
+}
+
+const handleUpdatePassword = async () => {
+  try {
+    await updatePasswordFormRef.value?.validate()
+    const result = await changePassword(updatePasswordForm.value)
+    if (result.code == 0) {
+      message.success('密码修改成功，请重新登录')
+      handleConfirmLogout()
+    } else {
+      message.error(result.msg || '密码修改失败')
+    }
+  } catch (error) {
+    console.error('Validation failed:', error)
+    // TODO: 调用修改密码 API
+
+    return true
+  }
+}
+
 
 const countryIcons = import.meta.glob('@/assets/img/country/*.svg', {
   eager: true,
@@ -293,8 +348,9 @@ function renderIcon(icon: Component) {
 const options = computed(() =>
   [
     { label: '技术支持', key: 'technicalSupport', icon: renderIcon(UserIcon), show: true },
-    { label: '版本更新', key: 'editProfile', icon: renderIcon(EditIcon), show: true },
-    { label: '管理后台', key: 'admin', icon: renderIcon(EditIcon), show: appSettingsStore.app.userInfo.authorityId == '1087' ? true : false },
+    { label: '版本更新', key: 'editProfile', icon: renderIcon(AlertCircleSharpIcon), show: true },
+    { label: '修改密码', key: 'updatePassword', icon: renderIcon(EditIcon), show: true },
+    { label: '管理后台', key: 'admin', icon: renderIcon(HomeIcon), show: appSettingsStore.app.userInfo.authorityId == '1087' ? true : false },
     { label: '退出登录', key: 'logout', icon: renderIcon(LogoutIcon), show: true },
   ]
     .filter(o => o.show)
@@ -311,6 +367,10 @@ const handleSelect = (key: string) => {
   }
   if (key === 'technicalSupport') {
     showTechnicalSupportConfirm.value = true
+  }
+  if (key === 'updatePassword') {
+    resetUpdatePasswordForm()
+    showUpdatePasswordConfirm.value = true
   }
 }
 
@@ -472,7 +532,7 @@ const qrCodeToggle = () => {
 
                       <n-button secondary strong size="small" class="text-3  ">{{ formatBytes(s.download +
                         s.upload, 2)
-                      }}</n-button>
+                        }}</n-button>
 
                     </template>
                     <span>↑ {{ s.upload ? formatBytes(s.upload, 2) : '--' }}</span>
@@ -494,13 +554,13 @@ const qrCodeToggle = () => {
                   <div class="text-3">
                     <span class="font-semibold">mac/ios：</span>
                     <span class="text-#36ad6 break-all">请使用您的iphone中的Shadowrocket App扫描下面二维码</span>
-                                        <n-button class="ml-2 text-3" text tag="a" type="primary" @click="qrCodeToggle">
+                    <n-button class="ml-2 text-3" text tag="a" type="primary" @click="qrCodeToggle">
                       {{ !expanded ? '收起' : '展开' }}
                     </n-button>
                   </div>
                   <div class="text-center">
-                    <n-qr-code v-show="!expanded" icon-src="@/assets/icon/icon.ico" icon-background-color="red" :value="userSubUrl"
-                      error-correction-level="H" />
+                    <n-qr-code v-show="!expanded" icon-src="@/assets/icon/icon.ico" icon-background-color="red"
+                      :value="userSubUrl" error-correction-level="H" />
                   </div>
                   <div class="text-3">
                     <span class="font-semibold">android：</span>
@@ -531,7 +591,9 @@ const qrCodeToggle = () => {
               <div class="text-12px font-semibold mb-5px"> {{ kernelApiStore.running ? '停止连接' : '开启连接' }}
               </div>
               <div v-show="kernelApiStore.running" class="ml-8px text-10px opacity-70">
-                <div class=" mb-2">当前节点：{{ groups[0]?.chains[0] }}{{ groups[0]?.chains[1] ? `-${groups[0].chains[1]}` : '' }}</div>
+                <div class=" mb-2">当前节点：{{ groups[0]?.chains[0] }}{{ groups[0]?.chains[1] ? `-${groups[0].chains[1]}` :
+                  '' }}
+                </div>
                 <div>连接时长： {{ formatElapsedTime(elapsedSeconds) }}</div>
               </div>
             </div>
@@ -625,5 +687,28 @@ const qrCodeToggle = () => {
       positive-text="确认">
       请详细描述你的情况，并附上截图，发送到邮箱：****@gmail.com，技术支持人员会尽快联系你。
     </n-modal>
+
+
+    <n-modal class="select-text" v-model:show="showUpdatePasswordConfirm" preset="dialog" title="修改密码"
+      positive-text="确认修改" negative-text="取消" @positive-click="handleUpdatePassword">
+      <n-form ref="updatePasswordFormRef" :model="updatePasswordForm" :rules="updatePasswordRules"
+        label-placement="top">
+        <n-form-item label="请输入原密码" path="password">
+          <n-input v-model:value="updatePasswordForm.password" placeholder="请输入原密码" type="password"
+            show-password-on="click" clearable />
+        </n-form-item>
+
+        <n-form-item label="请输入新密码" path="newPassword">
+          <n-input v-model:value="updatePasswordForm.newPassword" placeholder="请输入新密码" type="password"
+            show-password-on="click" clearable />
+        </n-form-item>
+
+        <n-form-item label="请再次输入新密码" path="confirmPassword">
+          <n-input v-model:value="updatePasswordForm.confirmPassword" placeholder="请再次输入新密码" type="password"
+            show-password-on="click" clearable />
+        </n-form-item>
+      </n-form>
+    </n-modal>
+
   </div>
 </template>
