@@ -29,7 +29,7 @@ const router = useRouter()
 const showLogoutConfirm = ref(false)
 const showTechnicalSupportConfirm = ref(false)
 const showUpdatePasswordConfirm = ref(false)
-
+const showNotice = ref(true)
 const updateLoading = ref(false)
 const selectedProxyIds = ref<Record<string, string>>({})
 const selectedProxyTag = ref('')
@@ -532,7 +532,7 @@ const qrCodeToggle = () => {
 
                       <n-button secondary strong size="small" class="text-3  ">{{ formatBytes(s.download +
                         s.upload, 2)
-                        }}</n-button>
+                      }}</n-button>
 
                     </template>
                     <span>↑ {{ s.upload ? formatBytes(s.upload, 2) : '--' }}</span>
@@ -543,7 +543,74 @@ const qrCodeToggle = () => {
               </div>
             </div>
             <!-- 手机二维码 -->
-            <div>
+            <div class="flex gap-2">
+              <n-button size="tiny" type="warning" @click="showNotice = true">使用须知</n-button>
+              <n-modal :show="showNotice" preset="card" title="网络服务使用须知" :style="{ width: '600px', maxWidth: '90vw' }"
+                :bordered="false" size="large">
+                <div class="max-h-[55vh] overflow-y-auto leading-7 text-[var(--n-text-color)]">
+                  <h3 class="mt-4 mb-2 text-[15px] font-semibold">
+                    一、合法合规使用
+                  </h3>
+                  <p class="my-1.5 text-sm">
+                    1. 本服务仅供合法的网络连接、信息查询、技术学习及日常网络访问等用途。
+                  </p>
+                  <p class="my-1.5 text-sm">
+                    2. 严禁利用本服务从事任何违反适用法律法规的活动。
+                  </p>
+                  <p class="my-1.5 text-sm">
+                    3. 严禁利用本服务传播违法信息、实施网络攻击、诈骗或侵犯他人隐私。
+                  </p>
+
+                  <h3 class="mt-4 mb-2 text-[15px] font-semibold">
+                    二、禁止滥用服务
+                  </h3>
+                  <p class="my-1.5 text-sm">
+                    1. 不得将账号、订阅链接或节点信息转售、共享给未经授权的第三方。
+                  </p>
+                  <p class="my-1.5 text-sm">
+                    2. 不得利用本服务进行垃圾邮件发送、恶意扫描、DDoS 攻击或病毒传播。
+                  </p>
+                  <p class="my-1.5 text-sm">
+                    3. 不得恶意占用服务器资源或干扰其他用户正常使用。
+                  </p>
+
+                  <h3 class="mt-4 mb-2 text-[15px] font-semibold">
+                    三、账号与安全
+                  </h3>
+                  <p class="my-1.5 text-sm">
+                    1. 请妥善保管个人账号及订阅信息，避免泄露。
+                  </p>
+                  <p class="my-1.5 text-sm">
+                    2. 如发现账号异常或安全问题，请及时联系服务提供方。
+                  </p>
+
+                  <h3 class="mt-4 mb-2 text-[15px] font-semibold">
+                    四、违规处理
+                  </h3>
+                  <p class="my-1.5 text-sm">
+                    对于违反上述规定的行为，我们有权根据服务条款及适用法律法规采取警告、限制服务、暂停账号或终止服务等措施。
+                  </p>
+
+                  <h3 class="mt-4 mb-2 text-[15px] font-semibold">
+                    五、免责声明
+                  </h3>
+                  <p class="my-1.5 text-sm">
+                    用户应对使用本服务期间产生的网络活动及其后果承担相应责任。本服务不鼓励、不支持任何违法违规行为。
+                  </p>
+
+                  <p class="mt-5 text-sm font-medium">
+                    请合理使用网络服务，共同维护安全、稳定、健康的网络环境。
+                  </p>
+                </div>
+
+                <template #footer>
+                  <div class="flex justify-end">
+                    <n-button type="primary" @click="showNotice = false">
+                      我知道了
+                    </n-button>
+                  </div>
+                </template>
+              </n-modal>
               <n-popover trigger="click" placement="bottom" :scrollable="true">
                 <template #trigger>
                   <n-button size="tiny" type="warning">手机上使用？</n-button>

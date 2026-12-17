@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref,onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NButton,
@@ -141,13 +141,14 @@ const loginIn = async () => {
     } else {
       console.error('登录失败:',result.msg)
       message.error('登录失败，请检查用户名、密码和验证码是否正确')
-      await loginVerify()
+    
     }
   } catch (error: any) {
     console.error(error)
     message.error(error.message || error)
   } finally {
     loading.value = false
+    loginVerify()
   }
 }
 
@@ -163,10 +164,11 @@ const init = async () => {
       loginForm.value.userName = appSettingsStore.app.userInfo.userName
       loginForm.value.password = appSettingsStore.app.userInfo.password
     }
-
- await loginVerify()
+    loginVerify()
 }
-init()
+onMounted(() => {
+  init()
+})
 </script>
 
 <template>
